@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>BRAVO</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;800&family=Rajdhani:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#000;--b1:#2f9bff;--b2:#6fe3ff;--b3:#bff6ff;--dim:#0b3a6b;--red:#ff2b2b;--panel:rgba(4,22,48,.55);
+--f1:'Orbitron','Segoe UI',system-ui,sans-serif;--f2:'Rajdhani','Segoe UI',system-ui,sans-serif}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--bg);color:var(--b2);font-family:var(--f2);overflow:hidden}
+button,input{font:inherit;color:inherit}
+/* ---------- Splash ---------- */
+#splash{position:fixed;inset:0;z-index:10;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:opacity .9s ease,filter .9s ease;cursor:pointer}
+#splash.out{opacity:0;filter:blur(8px) brightness(2);pointer-events:none}
+#splash svg{height:62vh;max-height:620px;width:auto;overflow:visible;filter:drop-shadow(0 0 6px var(--red)) drop-shadow(0 0 18px rgba(255,30,30,.55))}
+#splash path,#splash polyline{fill:none;stroke:var(--red);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;stroke-dashoffset:1;animation:draw 2.4s cubic-bezier(.6,0,.2,1) forwards}
+#splash .glow{fill:#fff;stroke:none;opacity:0;animation:fadein .8s 2.2s forwards,flick 2.4s 3s infinite}
+#splash .ring{fill:none;stroke:var(--red);stroke-width:2;opacity:0;animation:fadein .8s 2s forwards;stroke-dasharray:none}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes fadein{to{opacity:1}}
+@keyframes flick{0%,100%{opacity:1}50%{opacity:.7}}
+#title{font-family:var(--f1);font-weight:800;font-size:clamp(34px,9vw,68px);letter-spacing:.35em;margin-top:2vh;padding-left:.35em;color:#ffdede;text-shadow:0 0 14px var(--red),0 0 34px rgba(255,30,30,.7)}
+#title span{display:inline-block;opacity:0;transform:translateY(14px);animation:rise .6s forwards}
+@keyframes rise{to{opacity:1;transform:none}}
+#boot{font-size:15px;letter-spacing:.2em;color:#ff8a8a;margin-top:1.2vh;height:20px;opacity:.9}
+#bar{width:min(300px,60vw);height:2px;background:#3a0a0a;margin-top:12px;overflow:hidden}
+#bar i{display:block;height:100%;width:0;background:var(--red);box-shadow:0 0 10px var(--red);animation:load 4.4s linear forwards}
+@keyframes load{to{width:100%}}
+/* ---------- HUD ---------- */
+#app{position:fixed;inset:0;display:flex;flex-direction:column;padding:max(10px,env(safe-area-inset-top)) 12px max(10px,env(safe-area-inset-bottom));gap:10px;opacity:0;transition:opacity 1s}
+#app.on{opacity:1}
+#status{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.st{background:var(--panel);border:1px solid rgba(47,155,255,.35);border-left:3px solid var(--b1);padding:6px 10px;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,0 100%);box-shadow:inset 0 0 18px rgba(47,155,255,.12)}
+.st small{display:block;font-size:12px;letter-spacing:.14em;color:#5aa8e8}
+.st b{display:block;font-family:var(--f1);font-weight:500;font-size:14px;color:var(--b3);text-shadow:0 0 8px var(--b1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#stage{position:relative;flex:1;min-height:0}
+#fx{position:absolute;inset:0;width:100%;height:100%}
+#core{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:none;border:0;cursor:pointer;border-radius:50%;transition:filter .3s,transform .3s}
+#core svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 0 10px #1a7cff) drop-shadow(0 0 30px rgba(30,140,255,.6));animation:pulse 3s ease-in-out infinite}
+#core:hover{transform:translate(-50%,-50%) scale(1.03)}
+#core:focus-visible{outline:2px solid var(--b3);outline-offset:8px}
+#core.listening svg{filter:drop-shadow(0 0 14px #6fe3ff) drop-shadow(0 0 46px #2f9bff);animation-duration:1.1s}
+#core.speaking svg{filter:drop-shadow(0 0 14px #bff6ff) drop-shadow(0 0 54px #6fe3ff);animation-duration:.7s}
+#core.thinking svg{animation:spinglow 1.2s linear infinite}
+@keyframes pulse{50%{opacity:.82;transform:scale(.985)}}
+@keyframes spinglow{50%{opacity:.55}}
+#hint{position:absolute;left:0;right:0;bottom:2px;text-align:center;font-size:15px;letter-spacing:.12em;color:#5aa8e8;pointer-events:none;min-height:20px;padding:0 8px}
+#bottom{display:flex;gap:10px;height:clamp(130px,24vh,230px)}
+#log{flex:1;min-width:0;background:var(--panel);border:1px solid rgba(47,155,255,.35);padding:8px 10px;overflow-y:auto;font-size:15px;line-height:1.35;scroll-behavior:smooth;clip-path:polygon(0 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%)}
+#log::-webkit-scrollbar{width:4px}#log::-webkit-scrollbar-thumb{background:var(--b1)}
+#log div{margin-bottom:3px;word-wrap:break-word}
+#log .t{color:#3d7fbf;margin-right:6px}
+#log .u{color:#fff}#log .b{color:var(--b2)}#log .s{color:#5aa8e8}#log .e{color:#ff6b6b}
+#ctl{display:flex;flex-direction:column;gap:8px;width:min(400px,48%)}
+#btns{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.btn{background:var(--panel);border:1px solid var(--b1);padding:9px 4px;font-family:var(--f1);font-size:12px;cursor:pointer;color:var(--b3);transition:background .2s,box-shadow .2s;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)}
+.btn:hover,.btn:focus-visible{background:rgba(47,155,255,.28);box-shadow:0 0 14px rgba(47,155,255,.6);outline:none}
+.btn.on{background:rgba(111,227,255,.3);box-shadow:0 0 14px var(--b2);color:#fff}
+#txt{display:flex;gap:8px;flex:1;min-height:0}
+#bLang{appearance:none;text-align:center;text-align-last:center}#bLang option{background:#021228;color:#bff6ff}
+#in{flex:1;min-width:0;background:rgba(2,12,30,.8);border:1px solid var(--b1);padding:0 12px;font-size:17px;color:#fff;outline:none;height:100%;max-height:46px}
+#in:focus{box-shadow:0 0 14px rgba(47,155,255,.6)}
+#in::placeholder{color:#3d7fbf}
+#send{max-height:46px;height:100%;padding:0 14px}
+@media (max-width:720px){
+ #status{grid-template-columns:repeat(3,1fr)}
+ .st b{font-size:12px}
+ #bottom{flex-direction:column;height:auto}
+ #log{height:19vh}#ctl{width:100%}#txt{min-height:42px}
+}
+@media (prefers-reduced-motion:reduce){#core svg{animation:none}}
+</style>
+</head>
+<body>
+
+<div id="splash" aria-label="BRAVO boot screen">
+ <svg viewBox="0 0 400 580" aria-hidden="true">
+  <path pathLength="1" d="M140 275 L134 200 Q140 108 200 100 Q260 108 266 200 L260 275"/>
+  <path pathLength="1" d="M178 122 L222 122 L222 178 L178 178 Z"/>
+  <path pathLength="1" d="M146 190 L176 175 M254 190 L224 175"/>
+  <path pathLength="1" d="M142 205 L160 240 L192 262 L190 270 L165 262 L150 285 L168 345 L190 372 L210 372 L232 345 L250 285 L235 262 L210 270 L208 262 L240 240 L258 205"/>
+  <path pathLength="1" d="M175 338 L225 338 M180 350 L220 350 M188 322 L212 322"/>
+  <path pathLength="1" d="M186 372 L186 392 M214 372 L214 392"/>
+  <path pathLength="1" d="M20 420 Q70 380 130 372 L186 392 L214 392 L270 372 Q330 380 380 420"/>
+  <path pathLength="1" d="M90 440 L200 505 L310 440"/>
+  <path pathLength="1" d="M130 380 L100 440 L60 520 M270 380 L300 440 L340 520"/>
+  <path pathLength="1" d="M60 520 L140 545 L200 560 L260 545 L340 520"/>
+  <polygon class="glow" points="158,246 192,254 190,263 160,258"/>
+  <polygon class="glow" points="242,246 208,254 210,263 240,258"/>
+  <circle class="ring" cx="200" cy="500" r="50"/>
+  <circle class="glow" cx="200" cy="500" r="36"/>
+  <circle class="glow" cx="112" cy="452" r="6"/><circle class="glow" cx="288" cy="452" r="6"/>
+ </svg>
+ <div id="title"></div>
+ <div id="boot"></div>
+ <div id="bar"><i></i></div>
+</div>
+
+<div id="app">
+ <div id="status">
+  <div class="st"><small>POWER</small><b id="sPow">--</b></div>
+  <div class="st"><small>NETWORK</small><b id="sNet">--</b></div>
+  <div class="st"><small>UPTIME</small><b id="sUp">00:00:00</b></div>
+  <div class="st"><small>VOICE</small><b id="sVoice">STANDBY</b></div>
+  <div class="st"><small>LANGUAGE</small><b id="sLang">English</b></div>
+ </div>
+ <div id="stage">
+  <canvas id="fx"></canvas>
+  <button id="core" aria-label="Tap to talk to BRAVO">
+   <svg viewBox="0 0 200 180" aria-hidden="true">
+    <defs><radialGradient id="g" cx="50%" cy="35%" r="70%"><stop offset="0" stop-color="#e8fdff"/><stop offset=".6" stop-color="#6fe3ff"/><stop offset="1" stop-color="#1a7cff"/></radialGradient></defs>
+    <path d="M22 46 L56 28 L144 28 L178 46 L170 102 L100 168 L30 102 Z" fill="#02122b" stroke="#2f9bff" stroke-width="3"/>
+    <path d="M30 50 L58 36 L142 36 L170 50 M36 98 L100 158 L164 98" fill="none" stroke="#0d5cc0" stroke-width="2"/>
+    <path d="M44 54 L156 54 L148 96 L100 144 L52 96 Z" fill="#0a3f80" stroke="#6fe3ff" stroke-width="2.5"/>
+    <path d="M52 60 L66 60 L100 134 L58 94 Z M148 60 L134 60 L100 134 L142 94 Z" fill="#9defff" opacity=".85"/>
+    <path d="M64 63 L136 63 L100 126 Z" fill="url(#g)"/>
+    <path d="M82 72 L118 72 L100 104 Z" fill="#031a38" stroke="#2f9bff" stroke-width="1.5"/>
+    <path d="M92 76 L108 76 L100 90 Z" fill="#6fe3ff"/>
+    <g fill="#031a38" stroke="#6fe3ff" stroke-width="2"><polygon points="100,16 112,22 112,34 100,40 88,34 88,22"/><circle cx="42" cy="42" r="10"/><circle cx="158" cy="42" r="10"/></g>
+    <g fill="#bff6ff"><polygon points="100,22 106,25 106,31 100,34 94,31 94,25"/><circle cx="42" cy="42" r="4"/><circle cx="158" cy="42" r="4"/></g>
+   </svg>
+  </button>
+  <div id="hint">TAP THE CORE TO SPEAK</div>
+ </div>
+ <div id="bottom">
+  <div id="log" role="log" aria-live="polite"></div>
+  <div id="ctl">
+   <div id="btns">
+    <select class="btn" id="bLang" title="Language (AUTO detects it for you)" aria-label="Language"></select>
+    <button class="btn" id="bAuto" title="Keep listening after each reply">AUTO</button>
+    <button class="btn" id="bKey" title="Save Gemini API key">KEY</button>
+    <button class="btn" id="bCon" title="Save phone numbers for messages and calls">PEOPLE</button>
+   </div>
+   <div id="txt">
+    <input id="in" type="text" autocomplete="off" placeholder="Type a command..." aria-label="Type a command">
+    <button class="btn" id="send">SEND</button>
+   </div>
+  </div>
+ </div>
+</div>
+
+<script>
+(()=>{
+'use strict';
+const $=s=>document.querySelector(s);
+const S={lang:localStorage.getItem('bravo_lang')||'en',auto:false,listening:false,speaking:false,busy:false,
+ key:'',det:'en',hist:[],rec:null,micLevel:0};
+try{S.key=localStorage.getItem('bravo_key')||''}catch(e){}
+const LC={en:{rec:'en-US',tts:'en-US',name:'English',k:'english'},ml:{rec:'ml-IN',tts:'ml-IN',name:'മലയാളം',k:'malayalam'},hi:{rec:'hi-IN',tts:'hi-IN',name:'हिन्दी',k:'hindi'},es:{rec:'es-ES',tts:'es-ES',name:'Español',k:'spanish'},fr:{rec:'fr-FR',tts:'fr-FR',name:'Français',k:'french'},de:{rec:'de-DE',tts:'de-DE',name:'Deutsch',k:'german'},ta:{rec:'ta-IN',tts:'ta-IN',name:'தமிழ்',k:'tamil'},ar:{rec:'ar-SA',tts:'ar-SA',name:'العربية',k:'arabic'},pt:{rec:'pt-BR',tts:'pt-BR',name:'Português',k:'portuguese'},ja:{rec:'ja-JP',tts:'ja-JP',name:'日本語',k:'japanese'},zh:{rec:'zh-CN',tts:'zh-CN',name:'中文',k:'chinese'}};
+if(S.lang!=='auto'&&!LC[S.lang])S.lang='en';
+const eff=()=>S.lang==='auto'?S.det:S.lang;
+
+/* ---------- Splash ---------- */
+const title=$('#title');
+[...'BRAVO'].forEach((c,i)=>{const s=document.createElement('span');s.textContent=c;s.style.animationDelay=(1.6+i*.18)+'s';title.appendChild(s)});
+const bootLines=['INITIALIZING CORE','CALIBRATING VOICE LINK','LOADING NEURAL INTERFACE','BRAVO ONLINE'];
+let bi=0;const bootEl=$('#boot');bootEl.textContent=bootLines[0];
+const bt=setInterval(()=>{bi=Math.min(bi+1,bootLines.length-1);bootEl.textContent=bootLines[bi]},1150);
+let entered=false;
+function enter(){if(entered)return;entered=true;clearInterval(bt);
+ $('#splash').classList.add('out');$('#app').classList.add('on');
+ setTimeout(()=>$('#splash').remove(),1000);
+ log('s','BRAVO core online. '+(S.key?'Gemini key loaded.':'No Gemini key set. Tap KEY to add one.'));
+ // prime speech engine on this user gesture/skip
+ if(speechSynthesis.getVoices)speechSynthesis.getVoices();}
+setTimeout(enter,4900);$('#splash').addEventListener('click',enter);
+
+/* ---------- Log & status ---------- */
+const logEl=$('#log');
+function log(cls,msg){const d=document.createElement('div');const t=document.createElement('span');t.className='t';
+ t.textContent=new Date().toLocaleTimeString([], {hour12:false});const m=document.createElement('span');m.className=cls;
+ m.textContent=({u:'YOU> ',b:'BRAVO> ',s:'SYS> ',e:'ERR> '})[cls]+msg;d.append(t,m);logEl.appendChild(d);
+ while(logEl.children.length>80)logEl.firstChild.remove();logEl.scrollTop=logEl.scrollHeight;}
+const core=$('#core'),hint=$('#hint');
+function setState(st,h){const map={idle:'STANDBY',listening:'LISTENING',thinking:'PROCESSING',speaking:'SPEAKING'};
+ $('#sVoice').textContent=map[st];core.className=st==='idle'?'':st;hint.textContent=h||(st==='idle'?'TAP THE CORE TO SPEAK':'');}
+function refreshLang(){$('#bLang').value=S.lang;$('#sLang').textContent=S.lang==='auto'?'Auto: '+LC[S.det].name:LC[S.lang].name;
+ document.documentElement.lang=eff();}
+function refreshAuto(){$('#bAuto').classList.toggle('on',S.auto);$('#bAuto').textContent=S.auto?'AUTO ON':'AUTO'}
+setInterval(()=>{const s=(performance.now()/1000)|0,p=n=>String(n).padStart(2,'0');
+ $('#sUp').textContent=p(s/3600|0)+':'+p(s/60%60|0)+':'+p(s%60)},1000);
+function net(){const c=navigator.connection;$('#sNet').textContent=navigator.onLine?('ONLINE'+(c&&c.effectiveType?' '+c.effectiveType.toUpperCase():'')):'OFFLINE'}
+addEventListener('online',net);addEventListener('offline',net);net();
+if(navigator.getBattery)navigator.getBattery().then(b=>{const u=()=>$('#sPow').textContent=Math.round(b.level*100)+'%'+(b.charging?' +':'');u();b.onlevelchange=b.onchargingchange=u}).catch(()=>$('#sPow').textContent='STABLE');
+else $('#sPow').textContent='STABLE';
+
+/* ---------- Mic analyser (visualizer only) ---------- */
+let actx,analyser,mstream,fdata=new Uint8Array(64);
+async function startMic(){try{
+ mstream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+ actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')await actx.resume();
+ analyser=actx.createAnalyser();analyser.fftSize=128;analyser.smoothingTimeConstant=.78;
+ actx.createMediaStreamSource(mstream).connect(analyser);}catch(e){analyser=null}}
+function stopMic(){if(mstream){mstream.getTracks().forEach(t=>t.stop());mstream=null}analyser=null;S.micLevel=0}
+
+/* ---------- Speech recognition ---------- */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+function listen(){
+ if(!SR){log('e','Speech recognition needs Chrome. Use the text bar instead.');return}
+ if(S.listening||S.busy)return;stopSpeak();
+ const rec=new SR();S.rec=rec;rec.lang=LC[eff()].rec;rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=1;
+ let finalText='',fatal=false;
+ rec.onstart=()=>{S.listening=true;setState('listening','LISTENING... SPEAK NOW')};
+ rec.onresult=e=>{let it='';for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)finalText+=r[0].transcript;else it+=r[0].transcript}
+  hint.textContent=(finalText+it).trim()||'LISTENING...'};
+ rec.onerror=e=>{
+  if(e.error==='not-allowed'||e.error==='service-not-allowed'){fatal=true;log('e','Microphone blocked. Allow mic access in Chrome (lock icon in address bar).')}
+  else if(e.error==='audio-capture'){fatal=true;log('e','No microphone found.')}
+  else if(e.error==='network'){fatal=true;log('e','Speech service unreachable. Check your internet connection.')}
+  else if(e.error==='language-not-supported'){fatal=true;log('e','This language is not supported for recognition here.')}};
+ rec.onend=()=>{S.listening=false;stopMic();S.rec=null;
+  const txt=finalText.trim();
+  if(txt)handle(txt);
+  else{setState('idle');if(fatal){S.auto=false;refreshAuto()}else if(S.auto&&!S.busy&&!S.speaking)setTimeout(listen,350)}};
+ startMic().then(()=>{try{rec.start()}catch(e){log('e','Could not start listening: '+e.message);setState('idle')}});
+}
+function stopListen(){if(S.rec){try{S.rec.abort()}catch(e){}}S.listening=false;stopMic()}
+
+/* ---------- Speech synthesis ---------- */
+let voices=[];const loadV=()=>voices=speechSynthesis.getVoices();loadV();speechSynthesis.onvoiceschanged=loadV;
+function pickVoice(l){const m=voices.filter(v=>v.lang.toLowerCase().replace('_','-').startsWith(l));
+ return m.find(v=>/google|natural|online/i.test(v.name))||m[0]||null}
+let speakToken=0;const warned={};
+function stopSpeak(){speakToken++;speechSynthesis.cancel();S.speaking=false}
+function speak(text,l){l=LC[l]?l:eff();return new Promise(res=>{
+ const clean=text.replace(/[*_#`>]/g,'').replace(/\s+/g,' ').trim();if(!clean){res();return}
+ const tok=++speakToken;speechSynthesis.cancel();
+ const v=pickVoice(l);
+ if(l!=='en'&&!v&&!warned[l]){warned[l]=1;log('s','No '+LC[l].k+' voice found on this device. Install one in system speech settings, or use Chrome on Android.')}
+ const parts=clean.match(/[^.!?।]+[.!?।]*/g)||[clean];let i=0;
+ const next=()=>{if(tok!==speakToken){res();return}
+  if(i>=parts.length){S.speaking=false;res();return}
+  const u=new SpeechSynthesisUtterance(parts[i++].trim());u.lang=LC[l].tts;if(v)u.voice=v;u.rate=1;u.pitch=.9;
+  u.onstart=()=>{S.speaking=true;setState('speaking','SPEAKING...')};u.onend=next;u.onerror=()=>{S.speaking=false;res()};
+  speechSynthesis.speak(u)};
+ next();})}
+
+/* ---------- Brain ---------- */
+function local(q){const l=q.toLowerCase(),ml=eff()==='ml',loc=ml?'ml-IN':'en-US',n=new Date();
+ if(/\btime\b|സമയം/.test(l))return ml?`ഇപ്പോൾ സമയം ${n.toLocaleTimeString(loc,{hour:'numeric',minute:'2-digit'})}.`:`The time is ${n.toLocaleTimeString(loc,{hour:'numeric',minute:'2-digit'})}.`;
+ if(/\bdate\b|\bday\b|today|തീയതി|ദിവസം|ഇന്ന്/.test(l)){const d=n.toLocaleDateString(loc,{weekday:'long',year:'numeric',month:'long',day:'numeric'});return ml?`ഇന്ന് ${d}.`:`Today is ${d}.`}
+ if(/who are you|your name|നീ ആര്|പേര്/.test(l))return ml?'ഞാൻ ബ്രാവോ, നിങ്ങളുടെ വ്യക്തിഗത എഐ സഹായി.':'I am BRAVO, your personal AI assistant.';
+ if(/\b(hello|hi|hey)\b|നമസ്കാരം|ഹലോ/.test(l))return ml?'നമസ്കാരം, ഞാൻ ബ്രാവോ. എങ്ങനെ സഹായിക്കണം?':'Hello. BRAVO online and ready.';
+ return ml?'പൂർണ്ണമായ ഉത്തരങ്ങൾക്കായി Key ബട്ടൺ ഉപയോഗിച്ച് Gemini API കീ ചേർക്കുക.':'For full answers, add your Gemini API key with the Key button.'}
+const SCRIPTS=[[/[\u0D00-\u0D7F]/,'ml'],[/[\u0900-\u097F]/,'hi'],[/[\u0B80-\u0BFF]/,'ta'],[/[\u0600-\u06FF]/,'ar'],[/[\u3040-\u30FF]/,'ja'],[/[\u4E00-\u9FFF]/,'zh']];
+const detect=t=>{for(const [re,l] of SCRIPTS)if(re.test(t))return l;return null};
+const MOBILE=/Android|iPhone|iPad/i.test(navigator.userAgent);
+async function gemini(q){
+ S.hist.push({role:'user',parts:[{text:q}]});if(S.hist.length>12)S.hist.splice(0,S.hist.length-12);
+ const codes=Object.keys(LC).join(',');
+ const sys='You are BRAVO, a concise, witty sci-fi personal AI assistant. Reply ONLY with JSON: {"lang":"<code>","say":"<spoken reply, under 60 words, plain text, no markdown>","action":<null or object>}. lang is one of '+codes+' and is the language of your reply. '+
+ (S.lang==='auto'?'Reply in the same language the user wrote or spoke.':'The user chose '+LC[S.lang].k+'; reply in it.')+
+ ' Use an action only when the user asks you to operate the device: {"type":"open_app","app":"name"}, {"type":"url","url":"https://..."}, {"type":"search","query":""}, {"type":"youtube","query":""}, {"type":"maps","query":""}, {"type":"call","to":"name or number"}, {"type":"message","app":"whatsapp|telegram|sms|email","to":"name or number","text":"message text in the recipient-appropriate language"}, {"type":"comment","query":"words to find the video","text":"comment text"}. In "say", state what you are preparing. Never claim a message was sent or a comment was posted: the user finishes that step in the app.';
+ const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),20000);
+ try{
+  const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent',
+   {method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json','x-goog-api-key':S.key},
+   body:JSON.stringify({systemInstruction:{parts:[{text:sys}]},contents:S.hist,generationConfig:{temperature:.6,maxOutputTokens:500,responseMimeType:'application/json'}})});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok){const m=(j.error&&j.error.message)||r.statusText;
+   if(r.status===400||r.status===403)throw new Error('Gemini rejected the key ('+r.status+'). Tap KEY to update it.');
+   if(r.status===429)throw new Error('Gemini rate limit reached. Try again shortly.');throw new Error('Gemini error '+r.status+': '+m)}
+  const raw=j.candidates&&j.candidates[0]&&j.candidates[0].content&&j.candidates[0].content.parts.map(p=>p.text||'').join('').trim();
+  if(!raw)throw new Error('Gemini returned an empty reply.');
+  let o;try{o=JSON.parse(raw.replace(/^```json|```$/g,'').trim())}catch(e){o={say:raw,lang:null,action:null}}
+  S.hist.push({role:'model',parts:[{text:raw}]});
+  return {say:String(o.say||'').trim()||'Done.',lang:o.lang,action:o.action&&o.action.type?o.action:null};
+ }catch(e){S.hist.pop();throw e.name==='AbortError'?new Error('Gemini timed out.'):e}finally{clearTimeout(to)}}
+
+/* ---------- Device actions (what a browser can really do) ---------- */
+const APPS={instagram:['instagram://app','https://www.instagram.com'],youtube:['vnd.youtube://','https://www.youtube.com'],whatsapp:['whatsapp://','https://web.whatsapp.com'],spotify:['spotify://','https://open.spotify.com'],facebook:['fb://feed','https://www.facebook.com'],twitter:['twitter://','https://x.com'],x:['twitter://','https://x.com'],telegram:['tg://','https://web.telegram.org'],snapchat:['snapchat://','https://www.snapchat.com'],gmail:['googlegmail://','https://mail.google.com'],maps:['comgooglemaps://','https://maps.google.com'],netflix:['nflx://','https://www.netflix.com'],linkedin:['linkedin://','https://www.linkedin.com'],reddit:['reddit://','https://www.reddit.com'],amazon:['amazon://','https://www.amazon.com'],chatgpt:[null,'https://chatgpt.com'],google:[null,'https://www.google.com'],drive:[null,'https://drive.google.com'],calendar:[null,'https://calendar.google.com'],photos:[null,'https://photos.google.com']};
+const contacts=()=>{try{return JSON.parse(localStorage.getItem('bravo_contacts')||'{}')}catch(e){return{}}};
+function findContact(n){n=String(n||'').trim();if(/^[+\d][\d\s-]{5,}$/.test(n))return n.replace(/[^\d+]/g,'');
+ const c=contacts(),k=n.toLowerCase();if(!k)return null;const h=Object.keys(c).find(x=>x===k)||Object.keys(c).find(x=>x.includes(k)||k.includes(x));
+ return h?String(c[h]).replace(/[^\d+]/g,''):null}
+function tapLink(label,u){const d=document.createElement('div'),a=document.createElement('a'),t=document.createElement('span');
+ t.className='s';t.textContent='SYS> ';a.href=u;a.target='_blank';a.rel='noopener';a.style.color='#fff';a.textContent='Tap to open '+label;
+ d.append(t,a);logEl.appendChild(d);logEl.scrollTop=logEl.scrollHeight}
+function launch(label,web,scheme){
+ if(!/^https?:/i.test(web)){location.href=web;return}
+ if(scheme&&MOBILE){const a=document.createElement('a');a.href=scheme;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>{if(!document.hidden&&!window.open(web,'_blank'))tapLink(label,web)},1600);return}
+ if(!window.open(web,'_blank'))tapLink(label,web)}
+function run(a){const e=encodeURIComponent;
+ switch(a.type){
+  case 'open_app':{const k=String(a.app||'').toLowerCase().replace(/[^a-z0-9]/g,''),p=APPS[k];
+   if(p)launch(a.app,p[1],p[0]);else launch(a.app,'https://www.google.com/search?q='+e(a.app));break}
+  case 'url':if(/^https?:\/\//i.test(a.url))launch('link',a.url);break;
+  case 'search':launch('search','https://www.google.com/search?q='+e(a.query||''));break;
+  case 'youtube':launch('YouTube','https://www.youtube.com/results?search_query='+e(a.query||''));break;
+  case 'maps':launch('Maps','https://www.google.com/maps/search/?api=1&query='+e(a.query||''));break;
+  case 'call':{const n=findContact(a.to);if(!n)log('s','No number saved for "'+(a.to||'')+'". Add one with PEOPLE.');launch('dialer','tel:'+(n||''));break}
+  case 'message':{const n=findContact(a.to),t=e(a.text||''),app=String(a.app||'whatsapp').toLowerCase();
+   if(!n&&app!=='email'&&a.to)log('s','No number saved for "'+a.to+'". Opening the app so you can pick the chat. Add numbers with PEOPLE.');
+   if(app==='sms')launch('SMS','sms:'+(n||'')+'?body='+t);
+   else if(app==='email'||app==='gmail')launch('email','mailto:'+(/@/.test(a.to||'')?a.to:'')+'?body='+t);
+   else if(app==='telegram')launch('Telegram','https://t.me/share/url?url=%20&text='+t);
+   else launch('WhatsApp',n?'https://wa.me/'+n.replace('+','')+'?text='+t:'https://wa.me/?text='+t);
+   log('s','Message is drafted. Press send in the app to finish.');break}
+  case 'comment':{const t=String(a.text||'');
+   if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>log('s','Comment copied. Paste it into the comment box and press post.')).catch(()=>log('s','Comment text: '+t));
+   launch('YouTube','https://www.youtube.com/results?search_query='+e(a.query||''));break}
+ }}
+function localCmd(q){const s=q.trim().replace(/[.!?]+$/,'');let m;const say=(t,a)=>({say:t,lang:'en',action:a||null});
+ if(m=s.match(/^(?:switch to|change language to|speak|talk in)\s+([a-z]+)$/i)){const k=m[1].toLowerCase(),c=k==='auto'?'auto':Object.keys(LC).find(x=>LC[x].k===k);
+  if(c){setLang(c);return say(c==='auto'?'Automatic language detection on.':'Language set to '+LC[c].k+'.')}}
+ if(m=s.match(/^(?:send|text|message|whatsapp)\s+(.+?)\s+on\s+(whatsapp|telegram|sms|email)(?:\s+(?:saying|that|:)\s*(.+))?$/i))return say('Preparing your '+m[2]+' message to '+m[1]+'.',{type:'message',app:m[2].toLowerCase(),to:m[1],text:m[3]||''});
+ if(m=s.match(/^(?:send|text|message|whatsapp)\s+(.+?)\s+(?:saying|that says|that)\s+(.+)$/i))return say('Preparing your message to '+m[1]+'.',{type:'message',app:'whatsapp',to:m[1],text:m[2]});
+ if(m=s.match(/^(?:open|launch|start)\s+(.+)$/i))return say('Opening '+m[1]+'.',{type:'open_app',app:m[1]});
+ if(m=s.match(/^call\s+(.+)$/i))return say('Calling '+m[1]+'.',{type:'call',to:m[1]});
+ if(m=s.match(/^(?:play|search youtube for)\s+(.+?)(?:\s+on youtube)?$/i))return say('Searching YouTube for '+m[1]+'.',{type:'youtube',query:m[1]});
+ if(m=s.match(/^(?:navigate to|directions to|take me to)\s+(.+)$/i))return say('Showing '+m[1]+' on the map.',{type:'maps',query:m[1]});
+ if(m=s.match(/^(?:google|search(?: for)?)\s+(.+)$/i))return say('Searching for '+m[1]+'.',{type:'search',query:m[1]});
+ return null}
+async function handle(text){
+ if(S.busy)return;S.busy=true;log('u',text);setState('thinking','PROCESSING...');
+ const d=detect(text);if(S.lang==='auto'&&d&&d!==S.det){S.det=d;refreshLang()}
+ let r=localCmd(text);
+ if(!r){try{if(S.key&&navigator.onLine)r=await gemini(text)}catch(e){log('e',e.message)}
+  if(!r)r={say:local(text),lang:eff()==='ml'?'ml':'en'}}
+ if(S.lang==='auto'&&LC[r.lang]&&r.lang!==S.det){S.det=r.lang;refreshLang()}
+ log('b',r.say);
+ if(r.action)try{run(r.action)}catch(e){log('e','Action failed: '+e.message)}
+ S.busy=false;await speak(r.say,LC[r.lang]?r.lang:eff());S.speaking=false;setState('idle');
+ if(S.auto&&!S.listening)setTimeout(listen,300)}
+
+/* ---------- Controls ---------- */
+core.addEventListener('click',()=>{
+ if(S.speaking){stopSpeak();setState('idle');return}
+ if(S.listening){stopListen();setState('idle');return}
+ listen()});
+const sel=$('#bLang');sel.innerHTML='<option value="auto">AUTO</option>'+Object.keys(LC).map(k=>'<option value="'+k+'">'+k.toUpperCase()+'</option>').join('');
+function setLang(v){S.lang=v;try{localStorage.setItem('bravo_lang',v)}catch(e){}refreshLang();S.hist=[];
+ log('s','Language: '+(v==='auto'?'automatic detection':LC[v].name)+'.');if(S.listening){stopListen();setTimeout(listen,300)}}
+sel.addEventListener('change',()=>setLang(sel.value));
+$('#bCon').addEventListener('click',()=>{const cur=Object.entries(contacts()).map(([k,v])=>k+'='+v).join('; ');
+ const v=prompt('Contacts as name=phone, separated by ; (include country code, e.g. mom=+919876543210; raj=+14155550123).\nStored only in this browser.',cur);if(v===null)return;
+ const o={};v.split(/[;\n]/).forEach(l=>{const i=l.indexOf('=');if(i>0){const n=l.slice(0,i).trim().toLowerCase(),ph=l.slice(i+1).trim();if(n&&ph)o[n]=ph}});
+ try{localStorage.setItem('bravo_contacts',JSON.stringify(o));log('s',Object.keys(o).length+' contacts saved on this device.')}catch(e){log('e','Could not save contacts.')}});
+$('#bAuto').addEventListener('click',()=>{S.auto=!S.auto;refreshAuto();log('s','Continuous mode '+(S.auto?'on':'off')+'.');
+ if(S.auto&&!S.listening&&!S.busy&&!S.speaking)listen()});
+$('#bKey').addEventListener('click',()=>{
+ const v=prompt('Paste your Google Gemini API key.\nIt is stored only in this browser (localStorage).\nLeave empty to remove the saved key.',S.key);
+ if(v===null)return;S.key=v.trim();try{S.key?localStorage.setItem('bravo_key',S.key):localStorage.removeItem('bravo_key')}catch(e){log('e','Could not save the key in this browser.');return}
+ log('s',S.key?'Gemini key saved on this device.':'Gemini key removed.')});
+function sendText(){const i=$('#in'),v=i.value.trim();if(!v)return;i.value='';stopListen();stopSpeak();handle(v)}
+$('#send').addEventListener('click',sendText);
+$('#in').addEventListener('keydown',e=>{if(e.key==='Enter')sendText()});
+refreshLang();refreshAuto();
+
+/* ---------- Canvas: reactor aura, frequency ring, lightning ---------- */
+const cv=$('#fx'),cx=cv.getContext('2d'),stage=$('#stage');
+let W=0,H=0,DPR=1,R=100,lvl=0,bolts=[],rot=0;
+function size(){DPR=Math.min(devicePixelRatio||1,2);W=stage.clientWidth;H=stage.clientHeight;
+ cv.width=W*DPR;cv.height=H*DPR;cx.setTransform(DPR,0,0,DPR,0,0);
+ R=Math.max(50,Math.min(W*.2,H*.2,190));const cs=R*2.5;core.style.width=cs+'px';core.style.height=cs*.9+'px'}
+new ResizeObserver(size).observe(stage);size();
+function bolt(){const a=Math.random()*Math.PI*2,pts=[],len=R*(.5+Math.random()*.7),n=9;let r=R*.95,ang=a;
+ for(let i=0;i<=n;i++){pts.push([Math.cos(ang)*r,Math.sin(ang)*r]);r+=len/n;ang+=(Math.random()-.5)*.22}
+ bolts.push({pts,life:1})}
+const N=96;
+function frame(t){requestAnimationFrame(frame);if(document.hidden)return;
+ const x0=W/2,y0=H/2;cx.clearRect(0,0,W,H);
+ let target=.06;
+ if(S.listening){if(analyser){analyser.getByteFrequencyData(fdata);let s=0;for(let i=2;i<40;i++)s+=fdata[i];S.micLevel=Math.min(1,s/38/255*2.2);target=Math.max(.12,S.micLevel)}else target=.2+.15*Math.sin(t/200)}
+ else if(S.speaking)target=.3+.45*Math.abs(Math.sin(t/120)*Math.sin(t/310+1));
+ else if(S.busy)target=.2;
+ lvl+=(target-lvl)*.18;rot+=.002+lvl*.01;
+ cx.save();cx.translate(x0,y0);
+ const g=cx.createRadialGradient(0,0,R*.6,0,0,R*2.3);g.addColorStop(0,'rgba(30,140,255,'+(.18+lvl*.3)+')');g.addColorStop(1,'rgba(0,0,0,0)');
+ cx.fillStyle=g;cx.beginPath();cx.arc(0,0,R*2.3,0,7);cx.fill();
+ cx.lineCap='round';
+ // rotating HUD rings
+ [[1.42,.9,[40,22],1],[1.68,-.6,[6,10],.6],[1.95,.4,[90,30],.8]].forEach(([k,sp,dash,w],i)=>{
+  cx.save();cx.rotate(rot*sp*40*(i+1)*.5);cx.setLineDash(dash.map(d=>d*R/150));cx.strokeStyle='rgba(80,190,255,'+(.25+i*.05+lvl*.3)+')';cx.lineWidth=w*1.4;
+  cx.beginPath();cx.arc(0,0,R*k,0,7);cx.stroke();cx.restore()});
+ // frequency ring
+ cx.shadowColor='#2f9bff';cx.shadowBlur=10;cx.lineWidth=Math.max(2,R*.028);
+ for(let i=0;i<N;i++){const a=i/N*Math.PI*2-Math.PI/2+rot;
+  let v;if(S.listening&&analyser){const m=Math.abs(i-N/2)/(N/2);v=fdata[2+(m*36|0)]/255}
+  else v=lvl*(.35+.65*Math.abs(Math.sin(i*1.7+t/(S.speaking?70:260))*Math.cos(i*.6-t/190)));
+  const r0=R*1.1,l=R*.05+v*R*.55;
+  cx.strokeStyle='hsla('+(195+v*20)+',100%,'+(55+v*30)+'%,'+(.45+v*.55)+')';
+  cx.beginPath();cx.moveTo(Math.cos(a)*r0,Math.sin(a)*r0);cx.lineTo(Math.cos(a)*(r0+l),Math.sin(a)*(r0+l));cx.stroke()}
+ // lightning
+ if(Math.random()<.07+lvl*.35)bolt();
+ cx.lineWidth=1.4;cx.lineJoin='round';
+ for(let i=bolts.length-1;i>=0;i--){const b=bolts[i];b.life-=.07;if(b.life<=0){bolts.splice(i,1);continue}
+  cx.strokeStyle='rgba(150,230,255,'+b.life+')';cx.shadowColor='#6fe3ff';cx.shadowBlur=12;cx.beginPath();
+  b.pts.forEach((p,j)=>j?cx.lineTo(p[0],p[1]):cx.moveTo(p[0],p[1]));cx.stroke()}
+ if(bolts.length>14)bolts.splice(0,bolts.length-14);
+ cx.restore();}
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
